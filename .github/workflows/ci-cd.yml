@@ -1,0 +1,190 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  IMAGE_NAME: task-api
+
+jobs:
+  # ------------------------------------------------------------------ 1. Build & test
+  test:
+    name: Lint & unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Lint (flake8)
+        run: flake8 app tests --max-line-length 120
+      - name: Check backend size (must stay under 150 lines)
+        run: |
+          lines=$(wc -l < app/main.py)
+          echo "app/main.py has $lines lines"
+          test "$lines" -lt 150
+      - name: Unit tests with coverage
+        run: pytest --cov=app --cov-report=term --cov-report=xml --junitxml=junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            junit.xml
+
+  # ------------------------------------------------------------------ 2. SAST + dependency scan
+  sast:
+    name: SAST (Bandit, Semgrep) & dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install scanners
+        run: pip install bandit==1.9.4 pip-audit==2.10.1 semgrep
+      - name: Bandit (fails on medium/high severity findings)
+        run: |
+          mkdir -p reports
+          bandit -r app -f json -o reports/bandit.json || true
+          bandit -r app -f txt -o reports/bandit.txt || true
+          bandit -r app --severity-level medium --confidence-level medium
+      - name: Semgrep (Python, security-audit, Dockerfile, secrets rule packs)
+        run: |
+          semgrep scan --metrics=off \
+            --config p/python --config p/security-audit --config p/dockerfile --config p/secrets \
+            --json --output reports/semgrep.json .
+          echo "Semgrep findings: $(jq '.results | length' reports/semgrep.json)"
+          jq -r '.results[] | "\(.extra.severity)\t\(.path):\(.start.line)\t\(.check_id)"' reports/semgrep.json
+      - name: Dependency vulnerability audit (pip-audit)
+        run: pip-audit -r requirements.txt --format markdown --output reports/pip-audit.md --progress-spinner off
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sast-reports
+          path: reports/
+
+  # ------------------------------------------------------------------ 3. Docker image
+  build:
+    name: Build & publish Docker image
+    needs: [test, sast]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Compute image name and whether to push
+        id: meta
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          PUSH=false
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ] && [ -n "$DOCKERHUB_USERNAME" ]; then PUSH=true; fi
+          IMAGE="docker.io/${DOCKERHUB_USERNAME:-local}/${IMAGE_NAME}"
+          echo "push=$PUSH" >> "$GITHUB_OUTPUT"
+          echo "tags=$IMAGE:latest,$IMAGE:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - name: Log in to Docker Hub
+        if: steps.meta.outputs.push == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build (and push on main)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ steps.meta.outputs.push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ------------------------------------------------------------------ 4. Deploy to Kubernetes + DAST
+  deploy-and-dast:
+    name: Deploy to Kubernetes (kind), smoke test & DAST
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image for the cluster (from build cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: task-api:ci
+          cache-from: type=gha
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: task-api
+          config: k8s/kind-cluster.yaml
+      - name: Load image into kind
+        run: kind load docker-image task-api:ci --name task-api
+      - name: Deploy manifests (kustomize)
+        run: |
+          sed -i 's#newName: .*#newName: task-api#; s#newTag: .*#newTag: ci#' kustomization.yaml
+          kubectl apply -k .
+          for d in task-api prometheus grafana jaeger; do
+            kubectl -n task-api rollout status deployment/$d --timeout=180s
+          done
+          kubectl -n task-api get all
+      - name: Smoke test & generate traffic
+        run: |
+          API=http://localhost:30080
+          for i in $(seq 1 30); do curl -fs $API/health && break || sleep 2; done
+          ID=$(curl -fs -X POST $API/tasks -H 'Content-Type: application/json' -d '{"title":"CI task","description":"created by pipeline"}' | jq -r .id)
+          curl -fs $API/tasks/$ID | jq .
+          curl -fs -X PUT $API/tasks/$ID -H 'Content-Type: application/json' -d '{"title":"CI task","done":true}' | jq .
+          curl -fs "$API/tasks?done=true" | jq .
+          test "$(curl -s -o /dev/null -w '%{http_code}' $API/tasks/unknown)" = "404"
+          for i in $(seq 1 20); do curl -fs $API/tasks > /dev/null; done
+      - name: Verify observability (metrics, Prometheus scrape, Jaeger traces)
+        run: |
+          mkdir -p reports
+          curl -fs http://localhost:30080/metrics | tee reports/metrics.txt | grep http_requests_total
+          sleep 15
+          curl -fs 'http://localhost:30090/api/v1/query?query=sum(http_requests_total)' | tee reports/prometheus-query.json | jq -e '.data.result | length > 0'
+          curl -fs 'http://localhost:30686/api/traces?service=task-api&limit=20' | tee reports/jaeger-traces.json | jq -e '.data | length > 0'
+      - name: DAST - OWASP ZAP API scan (OpenAPI)
+        uses: zaproxy/action-api-scan@v0.9.0
+        with:
+          target: http://localhost:30080/openapi.json
+          format: openapi
+          rules_file_name: .zap/rules.tsv
+          cmd_options: -a
+          allow_issue_writing: false
+          artifact_name: zap-api-scan-report
+      - name: DAST - OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: http://localhost:30080
+          rules_file_name: .zap/rules.tsv
+          allow_issue_writing: false
+          artifact_name: zap-baseline-report
+      - name: Collect deployment evidence (structured logs, resources)
+        if: always()
+        run: |
+          mkdir -p reports
+          kubectl -n task-api get all -o wide > reports/k8s-resources.txt || true
+          kubectl -n task-api logs deployment/task-api --tail=200 > reports/task-api-logs.jsonl || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-evidence
+          path: reports/

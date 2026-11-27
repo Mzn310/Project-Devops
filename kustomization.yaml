@@ -1,0 +1,31 @@
+# Deploy everything with:  kubectl apply -k .
+# (Lives at the repo root so the observability/ config files can be shared with docker-compose.)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: task-api
+
+resources:
+  - k8s/namespace.yaml
+  - k8s/task-api.yaml
+  - k8s/prometheus.yaml
+  - k8s/grafana.yaml
+  - k8s/jaeger.yaml
+
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml=observability/prometheus.yml
+  - name: grafana-datasources
+    files:
+      - datasources.yml=observability/grafana-datasources.yml
+  - name: grafana-dashboard-provider
+    files:
+      - dashboards.yml=observability/grafana-dashboards.yml
+  - name: grafana-dashboards
+    files:
+      - task-api-dashboard.json=observability/task-api-dashboard.json
+
+images:
+  - name: task-api
+    newName: docker.io/DOCKERHUB_USERNAME/task-api   # <-- replace with your Docker Hub username
+    newTag: latest

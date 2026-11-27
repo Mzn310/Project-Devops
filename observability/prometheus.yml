@@ -1,0 +1,10 @@
+# Same file is used by docker-compose and by Kubernetes (service is named "task-api" in both).
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: task-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["task-api:8000"]

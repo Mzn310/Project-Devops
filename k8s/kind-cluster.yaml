@@ -1,0 +1,12 @@
+# kind cluster config (not a Kubernetes manifest - used by: kind create cluster --config k8s/kind-cluster.yaml)
+# Maps the NodePorts to localhost so the services are reachable without port-forwarding.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: task-api
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 30080 }   # Task API
+      - { containerPort: 30090, hostPort: 30090 }   # Prometheus
+      - { containerPort: 30030, hostPort: 30030 }   # Grafana
+      - { containerPort: 30686, hostPort: 30686 }   # Jaeger UI
