@@ -41,7 +41,7 @@ jobs:
           test "$lines" -lt 150
       - name: Unit tests with coverage
         run: pytest --cov=app --cov-report=term --cov-report=xml --junitxml=junit.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-reports
@@ -75,7 +75,7 @@ jobs:
           jq -r '.results[] | "\(.extra.severity)\t\(.path):\(.start.line)\t\(.check_id)"' reports/semgrep.json
       - name: Dependency vulnerability audit (pip-audit)
         run: pip-audit -r requirements.txt --format markdown --output reports/pip-audit.md --progress-spinner off
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sast-reports
@@ -183,7 +183,7 @@ jobs:
           mkdir -p reports
           kubectl -n task-api get all -o wide > reports/k8s-resources.txt || true
           kubectl -n task-api logs deployment/task-api --tail=200 > reports/task-api-logs.jsonl || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: deployment-evidence
