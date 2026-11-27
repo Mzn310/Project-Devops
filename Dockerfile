@@ -1,11 +1,11 @@
 # ---- Stage 1: install dependencies into an isolated prefix ----
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 WORKDIR /build
 COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 # ---- Stage 2: minimal runtime image, running as an unprivileged user ----
-FROM python:3.12-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.title="task-api" \
       org.opencontainers.image.description="Task Manager REST API with metrics, logs and tracing"
 ENV PYTHONDONTWRITEBYTECODE=1 \
