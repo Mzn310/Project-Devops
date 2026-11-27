@@ -1,0 +1,5 @@
+# Dockerfile linter configuration (used locally and by the CI "Lint Dockerfile" step)
+failure-threshold: warning
+ignored:
+  # pip packages are pinned in requirements.txt, not inline in the Dockerfile
+  - DL3013

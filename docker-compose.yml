@@ -10,6 +10,17 @@ services:
       SERVICE_NAME: task-api
       LOG_LEVEL: INFO
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    # Same hardening as in Kubernetes: read-only filesystem, no Linux capabilities, no privilege escalation
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
     depends_on:
       - jaeger
     restart: unless-stopped
@@ -21,7 +32,8 @@ services:
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     depends_on:
-      - task-api
+      task-api:
+        condition: service_healthy
 
   grafana:
     image: grafana/grafana:11.3.1
