@@ -4,6 +4,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # OpenTelemetry packages depend on each other's exact versions: upgrade them in one PR
+      opentelemetry:
+        patterns:
+          - "opentelemetry-*"
   - package-ecosystem: docker
     directory: /
     schedule:
