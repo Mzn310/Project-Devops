@@ -27,5 +27,5 @@ configMapGenerator:
 
 images:
   - name: task-api
-    newName: docker.io/DOCKERHUB_USERNAME/task-api   # <-- replace with your Docker Hub username
+    newName: docker.io/mazen0740/task-api   # image published by the CI pipeline on every push to main
     newTag: latest
