@@ -1,0 +1,17 @@
+NAME                              READY   STATUS    RESTARTS   AGE   IP           NODE                    NOMINATED NODE   READINESS GATES
+pod/grafana-577c9f6987-hht84      1/1     Running   0          15m   10.244.0.7   desktop-control-plane   <none>           <none>
+pod/jaeger-55b85c6f44-cpn2m       1/1     Running   0          15m   10.244.0.5   desktop-control-plane   <none>           <none>
+pod/prometheus-5f484575d9-q2qc9   1/1     Running   0          15m   10.244.0.8   desktop-control-plane   <none>           <none>
+pod/task-api-66c497f556-qlhg9     1/1     Running   0          15m   10.244.0.6   desktop-control-plane   <none>           <none>
+
+NAME                 TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)                          AGE   SELECTOR
+service/grafana      NodePort   10.96.219.54    <none>        3000:30030/TCP                   15m   app=grafana
+service/jaeger       NodePort   10.96.87.207    <none>        16686:30686/TCP,4318:31855/TCP   15m   app=jaeger
+service/prometheus   NodePort   10.96.138.39    <none>        9090:30090/TCP                   15m   app=prometheus
+service/task-api     NodePort   10.96.137.214   <none>        8000:30080/TCP                   15m   app=task-api
+
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                SELECTOR
+deployment.apps/grafana      1/1     1            1           15m   grafana      grafana/grafana:11.3.1                app=grafana
+deployment.apps/jaeger       1/1     1            1           15m   jaeger       jaegertracing/all-in-one:1.63.0       app=jaeger
+deployment.apps/prometheus   1/1     1            1           15m   prometheus   prom/prometheus:v2.55.1               app=prometheus
+deployment.apps/task-api     1/1     1            1           15m   task-api     docker.io/mazen0740/task-api:latest   app=task-api
