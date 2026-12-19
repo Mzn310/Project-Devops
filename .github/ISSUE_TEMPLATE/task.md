@@ -5,9 +5,9 @@ labels: task
 ---
 
 ## Goal
-<!-- What should be done? -->
 
 ## Acceptance criteria
+
 - [ ] ...
 - [ ] ...
 

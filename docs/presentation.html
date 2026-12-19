@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task Manager API: DevOps Project</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+@page { size: 1920px 1080px; margin: 0; }
+html, body { margin: 0; padding: 0; background: #2B2F36; }
+body > section { width: 1920px; height: 1080px; overflow: hidden; position: relative; margin: 0 auto 24px; page-break-after: always; break-after: page; }
+body > section:last-of-type { margin-bottom: 0; }
+aside { display: none; }
+ul, ol { margin-top: 0; }
+table { border-collapse: collapse; }
+th, td { text-align: left; padding: 0.35em 0.6em; border-bottom: 2px solid #D5DBD2; }
+.diagram .arrows { position: absolute; left: 0; top: 0; }
+pre { white-space: pre; }
+@media print { html, body { background: none; } body > section { margin: 0; } }
+/* Palette: navy #13203A (ink), deep navy #0E1A2E (dark slides), paper #F5F6F2, sage tint #E9EDE6,
+   teal #0B7A70 (accent on light), bright teal #48D1C0 (accent on dark), amber #E8A33D (highlight on dark).
+   Type scale: 120 / 72 / 56 / 32 / 24. */
+section {
+  padding: 128px;
+  box-sizing: border-box;
+  background: #F5F6F2;
+  color: #46536A;
+  font-family: 'Inter', Arial, sans-serif;
+  font-size: 32px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+}
+section.dark { background: #0E1A2E; color: #B9C6D6; }
+section.tint { background: #E9EDE6; }
+section.accent { background: #0B7A70; color: #E6F4F1; }
+
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; color: #13203A; margin: 0; }
+.dark h1, .dark h2, .dark h3, .accent h1, .accent h2, .accent h3 { color: #F5F6F2; }
+h1 { font-size: 120px; font-weight: 700; line-height: 1.05; }
+h2 { font-size: 56px; font-weight: 700; line-height: 1.15; margin-bottom: 48px; }
+h3 { font-size: 32px; font-weight: 600; line-height: 1.25; margin-bottom: 8px; }
+p { margin: 0; font-size: 32px; }
+
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #0B7A70; margin-bottom: 16px; }
+.dark .eyebrow { color: #48D1C0; }
+.accent .eyebrow { color: #CFEDE8; }
+.small { font-size: 24px; line-height: 1.4; }
+.muted { color: #5B6779; }
+.dark .muted { color: #9AA9BC; }
+.mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+
+/* Cover */
+.cover { justify-content: flex-end; }
+.cover .bar { width: 120px; height: 8px; background: #48D1C0; margin-bottom: 48px; }
+.cover .subtitle { font-size: 32px; color: #B9C6D6; max-width: 1240px; margin-top: 32px; }
+.cover .byline { font-size: 24px; color: #9AA9BC; margin-top: 96px; }
+
+/* Cards */
+.cards { display: grid; gap: 32px; }
+.cols-2 { grid-template-columns: 1fr 1fr; }
+.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.cols-5 { grid-template-columns: 1fr 1fr 1fr 1fr 1fr; }
+.card { background: #FBFBF8; border: 2px solid #D5DBD2; border-radius: 16px; padding: 32px; box-sizing: border-box; }
+.tint .card { background: #F5F6F2; }
+.dark .card { background: #16253D; border-color: #2A3B57; }
+.accent .card { background: #096A61; border-color: #3A958C; }
+.card .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 700; line-height: 1; color: #0B7A70; margin-bottom: 16px; }
+.dark .card .num { color: #48D1C0; }
+.accent .card .num { color: #F5F6F2; }
+.card .label { font-size: 24px; line-height: 1.4; color: #46536A; }
+.dark .card .label { color: #B9C6D6; }
+.accent .card .label { color: #E6F4F1; }
+.card .step { font-size: 24px; font-weight: 600; color: #0B7A70; margin-bottom: 8px; }
+.card .time { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 56px; font-weight: 700; line-height: 1; color: #13203A; margin-bottom: 16px; }
+
+.card.row { display: flex; align-items: center; gap: 32px; }
+.card.row .num { margin-bottom: 0; min-width: 200px; }
+.cols-5 .card { padding: 24px; }
+.workflow-notes { margin-top: 32px; }
+
+/* Layouts */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 24px; }
+.item h3 { margin-bottom: 4px; }
+.item p { font-size: 24px; line-height: 1.4; }
+
+/* Screenshots */
+.shot { border: 2px solid #D5DBD2; border-radius: 12px; object-fit: contain; background: #FFFFFF; }
+.caption { font-size: 24px; color: #5B6779; margin-top: 16px; }
+
+/* Code and terminal panels */
+.panel { background: #0E1A2E; border-radius: 16px; padding: 40px; box-sizing: border-box; }
+.panel p, .panel pre { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.6; color: #B9C6D6; margin: 0; }
+.panel .prompt { color: #48D1C0; }
+.panel .hl { color: #E8A33D; font-weight: 600; }
+.pill { display: inline-block; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 32px; color: #F5F6F2; background: #13203A; padding: 16px 32px; border-radius: 12px; }
+
+/* Endpoint table */
+.endpoints { font-size: 24px; color: #13203A; width: 100%; }
+.endpoints th { font-weight: 600; color: #46536A; }
+
+/* Architecture diagram */
+.diagram { position: relative; width: 1664px; height: 640px; }
+.zone { position: absolute; left: 0; top: 192px; width: 1664px; height: 448px; background: #E6EBE3; border: 2px solid #C9D1C6; border-radius: 16px; box-sizing: border-box; padding: 24px 40px; }
+.zone p { font-size: 24px; font-weight: 600; color: #13203A; }
+.node { position: absolute; height: 120px; box-sizing: border-box; background: #FBFBF8; border: 2px solid #9AA59A; border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.node h3 { font-size: 32px; margin: 0; }
+.node p { font-size: 24px; color: #46536A; }
+.node.main { background: #DCEFEC; border: 3px solid #0B7A70; }
+.edge-label { position: absolute; font-size: 24px; color: #5B6779; white-space: nowrap; margin: 0; }
+x-connector { color: #7D897D; border-width: 3px; }
+
+.shot-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 32px; }
+.points { font-size: 32px; line-height: 1.4; color: #13203A; margin: 0; padding-left: 40px; }
+.points li { margin-bottom: 20px; }
+
+.media-split { display: grid; grid-template-columns: 1fr 640px; gap: 64px; align-items: start; }
+.hardening { font-size: 24px; line-height: 1.4; color: #E6F4F1; margin-top: 48px; max-width: 1400px; }
+
+.next { font-size: 24px; line-height: 1.4; color: #5B6779; margin-top: 40px; }
+.thanks { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 700; color: #48D1C0; margin-top: auto; }
+
+/* Lists */
+.steps { font-size: 32px; line-height: 1.5; color: #B9C6D6; margin: 0; padding-left: 48px; }
+.steps li { margin-bottom: 16px; }
+
+</style>
+</head>
+<body>
+<section id="cover" class="dark cover" data-transition="fade">
+<div class="bar"></div>
+<p class="eyebrow">DevOps project · December 2026</p>
+<h1>Task Manager API</h1>
+<p class="subtitle">A 146-line REST API that is tested, scanned, shipped to Kubernetes and observed, end to end.</p>
+<p class="byline">[Your name] · github.com/Mzn310/Project-Devops · docker.io/mazen0740/task-api</p>
+<aside>Hello. My project is a small REST API for managing tasks, and everything a team needs around it: a CI/CD pipeline, a Docker image, a Kubernetes deployment, observability and security scans. In about ten minutes I will show what I built, how a change travels from an issue to the cluster, how I watch and secure the running service, what I learned, and then a short live demo.</aside>
+</section>
+<section id="built" data-transition="fade">
+<p class="eyebrow">What I built</p>
+<h2>A task API in 146 lines, with 99 % test coverage</h2>
+<div class="split built-grid">
+<table class="endpoints">
+<tr><th style="width:22%">Method</th><th style="width:33%">Path</th><th>What it does</th></tr>
+<tr><td>GET</td><td>/health</td><td>Health check for the probes</td></tr>
+<tr><td>GET</td><td>/tasks</td><td>List tasks, filter by done</td></tr>
+<tr><td>POST</td><td>/tasks</td><td>Create a task (201, or 422)</td></tr>
+<tr><td>GET</td><td>/tasks/{id}</td><td>Read one task (404 if missing)</td></tr>
+<tr><td>PUT</td><td>/tasks/{id}</td><td>Replace a task</td></tr>
+<tr><td>DELETE</td><td>/tasks/{id}</td><td>Delete a task (204)</td></tr>
+<tr><td>GET</td><td>/metrics</td><td>Prometheus metrics</td></tr>
+</table>
+<div class="stack">
+<div class="card row"><p class="num">146</p><p class="label">lines of Python in app/main.py (the limit is 150)</p></div>
+<div class="card row"><p class="num">15</p><p class="label">unit tests, all passing in CI</p></div>
+<div class="card row"><p class="num">99 %</p><p class="label">test coverage, measured on every pull request</p></div>
+</div>
+</div>
+<aside>The backend is one Python file of 146 lines, written with FastAPI. It has full create, read, update and delete on tasks, a health check that Kubernetes uses for its probes, and a metrics endpoint for Prometheus. Pydantic validates every input, so a bad request gets a 422 and a missing task gets a 404. There are 15 unit tests with 99 percent coverage, and the pipeline checks that the file stays under 150 lines. Tasks are kept in memory, which keeps the code small; I come back to that trade-off at the end.</aside>
+</section>
+<section id="architecture" data-transition="fade">
+<p class="eyebrow">Architecture</p>
+<h2>From pull request to a watched cluster</h2>
+<div class="diagram">
+<div class="zone"><p>Kubernetes namespace task-api</p></div>
+<svg class="arrows" viewBox="0 0 1664 640" width="1664" height="640" aria-hidden="true"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7D897D"/></marker></defs><g fill="none" stroke="#7D897D" stroke-width="3" marker-end="url(#arr)"><path d="M300 60H398"/><path d="M1000 60H1098"/><path d="M700 120V190"/><path d="M1382 120V190"/><path d="M600 320H482"/><path d="M1180 320H1062"/><path d="M220 380V478"/><path d="M440 380V540H598"/></g></svg>
+<div class="node" style="left:0; top:0; width:300px"><h3>Developer</h3><p>branch, PR, review</p></div>
+<div class="node main" style="left:400px; top:0; width:600px"><h3>GitHub Actions</h3><p>test, SAST, build, deploy, DAST</p></div>
+<div class="node" style="left:1100px; top:0; width:564px"><h3>Docker Hub</h3><p>mazen0740/task-api</p></div>
+<div class="node" style="left:40px; top:260px; width:440px"><h3>task-api (FastAPI)</h3><p>/tasks, /health, /metrics</p></div>
+<div class="node" style="left:600px; top:260px; width:460px"><h3>Prometheus</h3><p>scrapes /metrics every 5 s</p></div>
+<div class="node" style="left:1180px; top:260px; width:444px"><h3>Grafana</h3><p>8-panel dashboard</p></div>
+<div class="node" style="left:40px; top:480px; width:360px"><h3>Jaeger</h3><p>traces over OTLP/HTTP</p></div>
+<div class="node" style="left:600px; top:480px; width:460px"><h3>Logs</h3><p>JSON lines with trace_id</p></div>
+<p class="edge-label" style="left:318px; top:14px">push</p>
+<p class="edge-label" style="left:1014px; top:14px">image</p>
+<p class="edge-label" style="left:716px; top:136px">deploy (kind in CI)</p>
+<p class="edge-label" style="left:1398px; top:136px">pull image</p>
+<p class="edge-label" style="left:494px; top:274px">scrape</p>
+<p class="edge-label" style="left:1082px; top:274px">query</p>
+<p class="edge-label" style="left:236px; top:412px">traces</p>
+<p class="edge-label" style="left:470px; top:496px">stdout</p>
+</div>
+<aside>Here is how the parts fit. A developer pushes a branch and opens a pull request. GitHub Actions tests and scans the code, builds the image and pushes it to Docker Hub, then deploys it to a temporary Kubernetes cluster and attacks it with OWASP ZAP. Inside the namespace, the API sends traces to Jaeger, Prometheus scrapes its metrics every five seconds, Grafana shows them on a dashboard, and every request writes a JSON log line with its trace id. The same configuration files drive docker-compose and Kubernetes, so the stack behaves the same on my laptop and in the cluster.</aside>
+</section>
+<section id="workflow" class="tint" data-transition="fade">
+<p class="eyebrow">GitHub workflow</p>
+<h2>Each task went through an issue, a branch and a reviewed pull request</h2>
+<div class="cards cols-5">
+<div class="card"><p class="step">1</p><h3>Issue</h3><p class="label">One per deliverable, 7 in total</p></div>
+<div class="card"><p class="step">2</p><h3>Branch</h3><p class="label">Named by type: feat/, deps/, docs/</p></div>
+<div class="card"><p class="step">3</p><h3>Pull request</h3><p class="label">“Closes #5” links it to its issue</p></div>
+<div class="card"><p class="step">4</p><h3>CI checks</h3><p class="label">Tests, scans and a deploy must pass</p></div>
+<div class="card"><p class="step">5</p><h3>Review, merge</h3><p class="label">Peer feedback, then merge to main</p></div>
+</div>
+<div class="cards cols-2 workflow-notes">
+<div class="card"><h3>Dependabot</h3><p class="label">About 15 update pull requests, each run through the full pipeline before merging.</p></div>
+<div class="card"><h3>Peer review</h3><p class="label">[Classmate] reviewed my PR #[__]; I reviewed their PR #[__].</p></div>
+</div>
+<aside>I split the project into seven GitHub issues, one per deliverable. For each one I opened a branch, for example feat/k8s-dockerhub for the Kubernetes work, and a pull request that says “Closes” and the issue number. The pipeline has to pass before anything is merged. Dependabot also opened about fifteen update pull requests, and each one went through the same pipeline. For the peer review, [classmate] reviewed my pull request and I reviewed theirs; my comments focused on [what you commented on].</aside>
+</section>
+<section id="pipeline" data-transition="fade">
+<p class="eyebrow">CI/CD pipeline</p>
+<h2>One pipeline checks and ships every change</h2>
+<div class="cards cols-4">
+<div class="card"><p class="time">23 s</p><h3>Test</h3><p class="label">flake8, the 150-line check, pytest with coverage</p></div>
+<div class="card"><p class="time">32 s</p><h3>SAST</h3><p class="label">Bandit, Semgrep and pip-audit</p></div>
+<div class="card"><p class="time">50 s</p><h3>Build and publish</h3><p class="label">hadolint, run the container, push to Docker Hub</p></div>
+<div class="card"><p class="time">4 m 13 s</p><h3>Deploy and DAST</h3><p class="label">kind cluster, smoke test, OWASP ZAP scans</p></div>
+</div>
+<div class="shot-wrap">
+<img class="shot" src="evidence/ci-pipeline-success.png" alt="GitHub Actions run of ci-cd.yml on main: status Success in 5 m 59 s with 8 artifacts; Lint and unit tests, SAST, Build and publish Docker image, and Deploy to Kubernetes all green" style="width:900px; height:276px">
+<p class="caption">Run #39 on main: success in 5 m 59 s, 8 report artifacts</p>
+</div>
+<aside>The pipeline runs on every pull request and every push to main, and a full run takes about six minutes. First it lints and runs the tests. In parallel, the security job runs Bandit, Semgrep and pip-audit. Then it builds the image, starts it with a read-only filesystem and no privileges, and checks that it is healthy before it pushes to Docker Hub. Finally it creates a temporary Kubernetes cluster with kind, deploys the real manifests, smoke-tests the API and runs the OWASP ZAP scans against it. Every stage saves its reports as artifacts, which is my evidence.</aside>
+</section>
+<section id="containers" class="tint" data-transition="fade">
+<p class="eyebrow">Containerization</p>
+<h2>The image is small, non-root and tested before it is pushed</h2>
+<div class="split">
+<ul class="points">
+<li>Multi-stage build on python:3.13-slim: 56.67 MB compressed</li>
+<li>Runs as user 10001 with a read-only filesystem and no Linux capabilities</li>
+<li>hadolint checks the Dockerfile on every build</li>
+<li>CI starts the container and checks /health, the API and /metrics before pushing</li>
+<li>docker-compose starts the API with Prometheus, Grafana and Jaeger</li>
+</ul>
+<div>
+<img class="shot" src="evidence/dockerhub-image.png" alt="Docker Hub page of mazen0740/task-api showing two tags, sha-b657435 and latest, each linux/amd64 at 56.67 MB compressed" style="width:800px; height:360px">
+<p class="caption">docker.io/mazen0740/task-api: tags latest and sha-b657435</p>
+</div>
+</div>
+<aside>The Dockerfile uses a multi-stage build: one stage installs the dependencies, and the final image only copies what it needs. The result is 56 megabytes compressed. It runs as a non-root user, and in CI I start it with a read-only filesystem and no Linux capabilities, then check the health endpoint, the API and the metrics before anything is pushed. The pipeline publishes two tags on Docker Hub: latest, and one per commit so every deploy can be traced back. For local work, docker-compose starts the API together with Prometheus, Grafana and Jaeger.</aside>
+</section>
+<section id="kubernetes" data-transition="fade">
+<p class="eyebrow">Kubernetes</p>
+<h2>One command deploys the whole stack</h2>
+<div class="split">
+<div class="panel">
+<pre><span class="prompt">$</span> kubectl apply -k .
+<span class="prompt">$</span> kubectl -n task-api get pods
+
+NAME                          READY   STATUS
+grafana-577c9f6987-hht84      1/1     Running
+jaeger-55b85c6f44-cpn2m       1/1     Running
+prometheus-5f484575d9-q2qc9   1/1     Running
+task-api-66c497f556-qlhg9     1/1     Running</pre>
+</div>
+<div class="stack">
+<div class="item"><h3>4 Deployments, 4 Services, 5 ConfigMaps</h3><p>Kustomize builds the ConfigMaps from the same files as docker-compose.</p></div>
+<div class="item"><h3>Updates without downtime</h3><p>Readiness and liveness probes on /health, resource limits, and maxUnavailable: 0.</p></div>
+<div class="item"><h3>Hardened pods</h3><p>Non-root, read-only filesystem, all capabilities dropped, seccomp RuntimeDefault.</p></div>
+<div class="item"><h3>Running on my laptop</h3><p>Docker Desktop’s Kubernetes pulls the image from Docker Hub; k8s/port-forward.ps1 opens the four services on localhost.</p></div>
+</div>
+</div>
+<aside>Everything deploys with one command, kubectl apply -k, into its own namespace: the API, Prometheus, Grafana and Jaeger. Kustomize builds the configuration from the same files docker-compose uses, so there is one source of truth. The API has readiness and liveness probes, resource limits, and a rolling update that never takes the old pod down before the new one is ready. The pods run as non-root with a read-only filesystem. On my laptop this runs on Docker Desktop’s Kubernetes, which pulls the image from Docker Hub. Docker Desktop does not open NodePorts to Windows, so I wrote a small port-forward script.</aside>
+</section>
+<section id="observability" data-transition="fade">
+<p class="eyebrow">Observability</p>
+<h2>Three signals show what the API is doing</h2>
+<div class="media-split">
+<div class="stack">
+<div class="item"><h3>Metrics</h3><p>Requests by route and status, latency p50, p95 and p99, requests in progress, tasks stored. Prometheus scrapes /metrics every 5 seconds.</p></div>
+<div class="item"><h3>Dashboard</h3><p>Grafana loads an 8-panel dashboard automatically, with no manual setup.</p></div>
+<div class="item"><h3>Logs</h3><p>One JSON line per request: method, path, status, duration and trace_id. Errors add the stack trace.</p></div>
+<div class="item"><h3>Traces</h3><p>OpenTelemetry records a span per request, plus child spans for the data store, and sends them to Jaeger.</p></div>
+</div>
+<img class="shot" src="evidence/grafana-dashboard.png" alt="Grafana dashboard Task API - Overview: 324 total requests, 1 request in progress, 2 tasks stored, plus graphs of request rate by route, latency p50/p95/p99, responses by status code and average latency by route" style="width:640px; height:638px">
+</div>
+<aside>For observability I have three signals. Metrics: the API counts requests by route and status and measures latency, and Prometheus scrapes them every five seconds. The labels use the route template, not the real URL, so each task id does not create a new time series. Grafana loads this dashboard automatically: here you see the request rate, the latency percentiles and the status codes. Logs: every request writes one JSON line with its trace id. Traces: OpenTelemetry records each request and the data-store steps inside it, and sends them to Jaeger.</aside>
+</section>
+<section id="correlation" class="tint" data-transition="fade">
+<p class="eyebrow">Observability</p>
+<h2>One trace id links a log line to its trace</h2>
+<div class="media-split">
+<div class="stack">
+<div class="panel">
+<pre>{
+  "level": "INFO",
+  "message": "request completed",
+  "trace_id": "<span class="hl">a50f1c8a</span>5c6e3eeeaa789cf7a2b8f83c",
+  "method": "GET",
+  "path": "/docs",
+  "status": 200,
+  "duration_ms": 1.63
+}</pre>
+</div>
+<p>This log line from the pod and the GET /docs trace in Jaeger carry the same id, <b>a50f1c8a…</b>. Every response also returns it in the X-Trace-Id header.</p>
+</div>
+<img class="shot" src="evidence/jaeger-traces.png" alt="Jaeger UI search for service task-api showing 5 traces, including GET /tasks a938c1a with 5 spans, POST /tasks ade7fbc with 6 spans, GET /openapi.json b83bb16 and GET /docs a50f1c8" style="width:640px; height:642px">
+</div>
+<aside>This is the part I like most. The log line on the left comes from the pod, and its trace id starts with a50f1c8a. In Jaeger, on the right, the GET /docs trace has the same id. The API also returns the id in a response header. So when a user reports a slow or failed request, I can go from the response, to the log line, to the full trace, in a few seconds. That is what makes three separate signals useful together.</aside>
+</section>
+<section id="security" class="accent" data-transition="fade">
+<p class="eyebrow">Security</p>
+<h2>The latest scans found no High, Medium or Low issues</h2>
+<div class="cards cols-4">
+<div class="card"><p class="num">0</p><h3>Bandit</h3><p class="label">issues in 108 lines of application code (SAST)</p></div>
+<div class="card"><p class="num">0</p><h3>Semgrep</h3><p class="label">findings in 23 files, with 4 rule packs (SAST)</p></div>
+<div class="card"><p class="num">0</p><h3>pip-audit</h3><p class="label">known vulnerabilities in the dependencies</p></div>
+<div class="card"><p class="num">0</p><h3>OWASP ZAP</h3><p class="label">High, Medium or Low alerts on the running API; 1 informational (DAST)</p></div>
+</div>
+<p class="hardening">Hardening: security headers (CSP, nosniff, X-Frame-Options), Pydantic input validation, a non-root read-only container, and registry credentials kept only in GitHub Actions secrets.</p>
+<aside>Security runs on every pull request. For static analysis, Bandit scans the Python code and Semgrep scans the whole repository, including the Dockerfile and the Kubernetes files. pip-audit checks the dependencies for known vulnerabilities. For dynamic analysis, OWASP ZAP attacks the API while it runs in Kubernetes. The latest results are zero High, Medium or Low issues everywhere. ZAP reports one informational alert: responses are not cacheable, which is on purpose because the API sends no-store. Earlier ZAP runs made me add the security headers you see at the bottom.</aside>
+</section>
+<section id="lessons" data-transition="fade">
+<p class="eyebrow">Lessons learned</p>
+<h2>Four lessons I will keep</h2>
+<div class="cards cols-2">
+<div class="card"><h3>Pin versions, and scan them</h3><p>Recent-looking versions hid 9 known CVEs until pip-audit flagged them.</p></div>
+<div class="card"><h3>Some packages move together</h3><p>3 OpenTelemetry updates failed one by one; a single grouped upgrade fixed them.</p></div>
+<div class="card"><h3>Cancelled is not failed</h3><p>Quick merges cancel the older runs on main. Only the last run counts.</p></div>
+<div class="card"><h3>Test the real deployment</h3><p>A kind cluster in CI checks the real manifests and allows a DAST scan on every PR.</p></div>
+</div>
+<p class="next">Next: a database so the API can run several replicas, a cloud cluster, image signing and scanning, and alert rules.</p>
+<aside>Four lessons. First, pinning versions is not enough: my first versions looked recent but had nine known vulnerabilities, and only pip-audit showed it. Second, Dependabot updated the three OpenTelemetry packages separately, and all three pull requests failed because those packages must have the same version; I upgraded them together and told Dependabot to group them. Third, when I merged several pull requests quickly, older runs were cancelled, not failed. Fourth, deploying to a real cluster inside CI catches mistakes in the manifests and lets me run the security scan on every change. The main limit today is in-memory storage: with a database, the API could run several replicas.</aside>
+</section>
+<section id="demo" class="dark" data-transition="fade">
+<p class="eyebrow">Live demo</p>
+<h2>Follow one request through the whole stack</h2>
+<ol class="steps">
+<li>Create a task in Swagger at localhost:8000/docs</li>
+<li>Watch the request count rise on the Grafana dashboard</li>
+<li>Copy the X-Trace-Id header and open that trace in Jaeger</li>
+<li>Find the same id in kubectl logs</li>
+</ol>
+<p class="thanks">Thank you. Questions?</p>
+<aside>Before the presentation:
+- Start Docker Desktop and check Kubernetes is running
+- Run: kubectl apply -k .
+- Run: powershell -ExecutionPolicy Bypass -File k8s\port-forward.ps1
+- Open the four tabs: localhost:8000/docs, localhost:3000, localhost:16686, and a terminal
+
+During the demo:
+1. In Swagger, POST /tasks with a title, then show the 201 response and its x-trace-id header
+2. In Grafana, Task API - Overview: the POST /tasks line and Tasks stored go up
+3. In Jaeger, paste the trace id in Lookup by Trace ID and open the store.insert_task span
+4. In the terminal: kubectl -n task-api logs deploy/task-api | findstr <first 8 characters of the id>
+
+If the live demo fails, show slides 8 and 9 instead.</aside>
+</section>
+</body>
+</html>
